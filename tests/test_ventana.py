@@ -1,13 +1,15 @@
 """Prueba la ventana de verdad, con el proceso aparte y el modelo base. Sin modelo, se saltea."""
 import os
 import shutil
+import threading
 import time
 from pathlib import Path
 
 import pytest
 
 av = pytest.importorskip("av")
-from PySide6.QtCore import QTimer  # noqa: E402
+from PySide6.QtCore import QMimeData, QPointF, Qt, QTimer, QUrl  # noqa: E402
+from PySide6.QtGui import QDropEvent  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
 from whisperlocal import dialogos, modelos, ventana as v  # noqa: E402
@@ -131,3 +133,25 @@ def test_probar_compu(app, ventana):
     ventana.c_modo.setCurrentIndex(ventana.c_modo.findData("calidad"))
     ventana.c_tarea.setCurrentIndex(1)
     assert "medium" in ventana.nota_modo.text()
+
+
+def test_los_avisos_llegan_al_hilo_de_la_ventana(app, ventana):
+    hilos = []
+    ventana._en_hilo(
+        lambda avance, _c: avance(1, 2),
+        avance=lambda *_: hilos.append(threading.current_thread()),
+        termino=lambda *_: hilos.append(threading.current_thread()),
+    )
+    esperar(app, lambda: len(hilos) == 2, 5)
+    assert set(hilos) == {threading.main_thread()}
+
+
+def test_soltar_archivos_y_carpetas(ventana, tmp_path):
+    (tmp_path / "carpeta ñ").mkdir()
+    for nombre in ("suelto.MP3", "carpeta ñ/adentro.mkv", "carpeta ñ/foto.jpg"):
+        (tmp_path / nombre).write_bytes(b"x")
+    datos = QMimeData()
+    datos.setUrls([QUrl.fromLocalFile(str(tmp_path / n)) for n in ("suelto.MP3", "carpeta ñ")])
+    ventana.dropEvent(QDropEvent(
+        QPointF(5, 5), Qt.DropAction.CopyAction, datos, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier))
+    assert [a.ruta.name for a in ventana._archivos()] == ["suelto.MP3", "adentro.mkv"]
