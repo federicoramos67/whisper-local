@@ -54,11 +54,11 @@ procesador simulado sin AVX2; **no se probó en una ThinkPad L420 real**.
 
 | Modo | Modelo | Una hora de audio en un i5-9400 |
 |---|---|---|
-| Liviano | `base` | unos 5 minutos |
-| Equilibrado | `small` | unos 15 minutos |
-| Calidad | `large-v3-turbo` | unos 30 minutos |
+| Liviano | `base` | 5 a 8 minutos |
+| Equilibrado | `small` | 15 a 22 minutos |
+| Calidad | `large-v3-turbo` | 30 a 38 minutos |
 
-Tiempos medidos con narración en español. Para traducir en modo Calidad se usa `medium`, porque `large-v3-turbo` no traduce.
+Tiempos medidos con narración en español: el menor con la PC libre, el mayor con el navegador y otros programas abiertos. Para traducir en modo Calidad se usa `medium`, porque `large-v3-turbo` no traduce.
 
 ## Desinstalar
 
