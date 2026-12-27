@@ -27,7 +27,8 @@ jobs:
       - name: La etiqueta coincide con la versión del programa
         if: github.ref_type == 'tag'
         shell: bash
-        run: test "$GITHUB_REF_NAME" = "v$(python -c 'import whisperlocal; print(whisperlocal.VERSION)' 2>/dev/null || python3 -c 'import whisperlocal; print(whisperlocal.VERSION)')"
+        run: |
+          test "$GITHUB_REF_NAME" = "v$(python -c 'import whisperlocal; print(whisperlocal.VERSION)' 2>/dev/null || python3 -c 'import whisperlocal; print(whisperlocal.VERSION)')"
       - name: Bibliotecas de sistema (Linux)
         if: runner.os == 'Linux'
         run: >
@@ -44,7 +45,8 @@ jobs:
           Start-Process .\inno.exe -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/CURRENTUSER" -Wait
       - run: uv sync --locked
       - name: Modelo base para las pruebas
-        run: uv run python -c "from pathlib import Path; from whisperlocal.modelos import descargar; descargar(Path('modelos'), 'base', lambda a, b: None, lambda: False)"
+        run: |
+          uv run python -c "from pathlib import Path; from whisperlocal.modelos import descargar; descargar(Path('modelos'), 'base', lambda a, b: None, lambda: False)"
       - name: Pruebas
         shell: bash
         run: ${{ runner.os == 'Linux' && 'xvfb-run -a' || '' }} uv run pytest -q tests
