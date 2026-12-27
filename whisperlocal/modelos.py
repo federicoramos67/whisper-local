@@ -14,9 +14,9 @@ from .sistema import espacio_libre, recurso, registro
 # Repositorio, revisión, tamaño y SHA256 reales de cada archivo, sacados de Hugging Face.
 CATALOGO: dict = json.loads(recurso("modelos.json").read_text(encoding="utf-8"))
 
-# Memoria máxima medida al transcribir (ver ESTADO.md), sin contar el audio.
+# Memoria máxima medida al transcribir, sin contar el audio (ver motor.memoria_del_audio).
 MEMORIA = {
-    "tiny": 0.5e9, "base": 0.6e9, "small": 1.2e9, "medium": 2.6e9, "large-v3-turbo": 2.6e9,
+    "tiny": 0.35e9, "base": 0.4e9, "small": 0.8e9, "medium": 2.0e9, "large-v3-turbo": 2.1e9,
 }
 
 MODOS = ["automatico", "liviano", "equilibrado", "calidad"]
@@ -38,7 +38,7 @@ def modelo_para(modo: str, tarea: str, liviano: str = "base") -> str:
 def recomendar(minutos: dict[str, float], memoria_total: float) -> tuple[str, str]:
     """(modo, modelo liviano) según los minutos que lleva una hora de audio con cada modelo."""
     liviano = "tiny" if minutos["base"] > 60 else "base"
-    if minutos["large-v3-turbo"] <= 30 and memoria_total >= 7e9:
+    if minutos["large-v3-turbo"] <= 25 and memoria_total >= 7e9:
         return "calidad", liviano
     if minutos["small"] <= 60 and memoria_total >= 3.5e9:
         return "equilibrado", liviano

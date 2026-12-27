@@ -23,7 +23,7 @@ from .dialogos import (
     conseguir_modelo, duracion_en_palabras, etiqueta, preguntar,
 )
 from .errores import ErrorClaro
-from .motor import EXTENSIONES, revisar_archivo
+from .motor import EXTENSIONES, memoria_del_audio, revisar_archivo
 from .sistema import WINDOWS, abrir, carpeta_config, iniciar_registro, recurso, registro
 from .trabajador import Tarea, Trabajador
 
@@ -409,8 +409,7 @@ class Ventana(QMainWindow):
             ruta = conseguir_modelo(self, c, modelo)
             if not ruta:
                 return None
-            POR_SEGUNDO = 140_000  # audio y espectrograma en memoria
-            hace_falta = (item.duracion or 3600) * POR_SEGUNDO
+            hace_falta = memoria_del_audio(item.duracion or 3600)
             if self.trabajador.modelo_cargado != str(ruta):
                 self.trabajador.cerrar()  # libera el modelo anterior antes de contar
                 hace_falta += modelos.MEMORIA[modelo] + 0.3e9

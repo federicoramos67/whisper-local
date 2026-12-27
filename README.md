@@ -48,15 +48,17 @@ procesador simulado sin AVX2; **no se probó en una ThinkPad L420 real**.
 2. En la otra PC, instalá el programa y elegí **Copiar modelo desde una carpeta…**
 3. Para actualizarlo: **Opciones → Actualizar desde un archivo…**
 
+![En modo oscuro](docs/ventana-oscuro.png)
+
 ## Modos de rendimiento
 
 | Modo | Modelo | Una hora de audio en un i5-9400 |
 |---|---|---|
-| Liviano | `base` | midiéndose |
-| Equilibrado | `small` | midiéndose |
-| Calidad | `large-v3-turbo` | midiéndose |
+| Liviano | `base` | unos 5 minutos |
+| Equilibrado | `small` | unos 15 minutos |
+| Calidad | `large-v3-turbo` | unos 30 minutos |
 
-Para traducir en modo Calidad se usa `medium`, porque `large-v3-turbo` no traduce.
+Tiempos medidos con narración en español. Para traducir en modo Calidad se usa `medium`, porque `large-v3-turbo` no traduce.
 
 ## Desinstalar
 

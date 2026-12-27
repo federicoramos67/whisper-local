@@ -19,8 +19,10 @@ EXTENSIONES = {
     ".mp4", ".mkv", ".mov", ".webm", ".avi", ".m4v", ".mpg", ".mpeg", ".wmv", ".3gp",
 }
 # Cuánto tarda cada modelo respecto de base, medido en un i5-9400.
-RELATIVO = {"base": 1.0, "tiny": 0.6, "small": 2.7, "large-v3-turbo": 10.2, "medium": 8.0}
+RELATIVO = {"base": 1.0, "tiny": 0.6, "small": 3.0, "large-v3-turbo": 6.0, "medium": 6.4}
 TOPE_MEDICION = 90  # segundos
+FRECUENCIA = 16000
+BLOQUE = 600  # segundos de audio que se analizan de una vez
 # Una frase bien puntuada al comienzo hace que Whisper escriba con puntos y mayúsculas. Sin esto,
 # large-v3-turbo a veces arranca sin puntuación, contagia al resto y hasta se saltea tramos.
 PISTA = {
@@ -51,29 +53,73 @@ def revisar_archivo(ruta: Path) -> float | None:
 
 
 def _leer_audio(ruta: Path):
+    """Todo el sonido en mono, 16 kHz y enteros de 16 bits (la mitad de memoria que `decode_audio`)."""
     import av
-    from faster_whisper.audio import decode_audio
+    import numpy as np
 
+    partes = []
     try:
-        audio = decode_audio(str(ruta))
-    except (av.error.FFmpegError, ValueError, TypeError, IndexError) as error:
+        with av.open(str(ruta), metadata_errors="ignore") as contenedor:
+            conversor = av.AudioResampler(format="s16", layout="mono", rate=FRECUENCIA)
+            cuadros = contenedor.decode(audio=0)
+            while True:
+                try:
+                    cuadro = next(cuadros)
+                except StopIteration:
+                    break
+                except av.error.InvalidDataError:
+                    continue  # un pedacito dañado no arruina el resto
+                cuadro.pts = None
+                partes += [c.to_ndarray()[0] for c in conversor.resample(cuadro)]
+            if partes:
+                partes += [c.to_ndarray()[0] for c in conversor.resample(None)]
+    except (av.error.FFmpegError, ValueError, IndexError) as error:
         raise ErrorClaro(
             "No se pudo leer el sonido: el archivo está dañado. Probá abrirlo con un reproductor."
         ) from error
-    if not len(audio):
+    if not partes:
         raise ErrorClaro("El archivo no tiene sonido para pasar a texto.")
-    return audio
+    return np.concatenate(partes)
+
+
+def cortes(audio) -> list[tuple[int, int]]:
+    """Bloques de hasta 10 minutos, cortados en el momento más callado del último minuto.
+
+    faster-whisper analiza de una vez todo lo que recibe: sin esto, 3 horas de audio piden 9 GB.
+    """
+    import numpy as np
+
+    bloque, margen, paso = BLOQUE * FRECUENCIA, 60 * FRECUENCIA, FRECUENCIA // 10
+    salida, inicio = [], 0
+    while len(audio) - inicio > bloque + margen:
+        zona = audio[inicio + bloque - margen:inicio + bloque].astype(np.float32)
+        volumen = np.square(zona).reshape(-1, paso).mean(axis=1)
+        medio_segundo = np.convolve(volumen, np.ones(5), "valid")
+        fin = inicio + bloque - margen + (int(medio_segundo.argmin()) * 2 + 5) * paso // 2
+        salida.append((inicio, fin))
+        inicio = fin
+    return salida + [(inicio, len(audio))]
 
 
 def _transcribir(modelo, audio, idioma: str | None, tarea: str):
-    """(idioma, segmentos). Se usa igual para transcribir y para medir la velocidad."""
+    """Primero entrega el idioma y después cada (segundo donde empieza el bloque, segmento)."""
+    import numpy as np
+
+    def en_decimales(inicio: int, fin: int):
+        return audio[inicio:fin].astype(np.float32) / 32768.0
+
+    bloques = cortes(audio)
     if not idioma:
-        idioma = modelo.detect_language(audio, vad_filter=True)[0]
-    segmentos, _ = modelo.transcribe(
-        audio, language=idioma, task=tarea, beam_size=5, vad_filter=True, word_timestamps=True,
-        initial_prompt=PISTA.get("en" if tarea == "translate" else idioma),
-    )
-    return idioma, segmentos
+        idioma = modelo.detect_language(en_decimales(*bloques[0]), vad_filter=True)[0]
+    yield idioma
+    pista = PISTA.get("en" if tarea == "translate" else idioma)
+    for inicio, fin in bloques:
+        segmentos, _ = modelo.transcribe(
+            en_decimales(inicio, fin), language=idioma, task=tarea, beam_size=5,
+            vad_filter=True, word_timestamps=True, initial_prompt=pista,
+        )
+        for segmento in segmentos:
+            yield inicio / FRECUENCIA, segmento
 
 
 class Motor:
@@ -95,23 +141,23 @@ class Motor:
 
     def transcribir(self, pedido: dict, avisar: Aviso) -> None:
         origen = Path(pedido["archivo"])
-        duracion = revisar_archivo(origen)
+        revisar_archivo(origen)
         avisar("etapa", {"texto": "Cargando el modelo…"})
         modelo = self.cargar(pedido["modelo"])
         avisar("etapa", {"texto": "Leyendo el audio…"})
         audio = _leer_audio(origen)
-        duracion = len(audio) / 16000
+        duracion = len(audio) / FRECUENCIA
         avisar("etapa", {"texto": "Buscando la voz…"})
         comienzo = time.monotonic()
-        idioma, segmentos = _transcribir(modelo, audio, pedido.get("idioma"), pedido["tarea"])
-        del audio
+        segmentos = _transcribir(modelo, audio, pedido.get("idioma"), pedido["tarea"])
+        idioma = next(segmentos)
         avisar("info", {"idioma": idioma, "duracion": duracion})
         palabras: list[Palabra] = []
-        for segmento in segmentos:
-            palabras += [Palabra(p.start, p.end, p.word) for p in segmento.words or []]
+        for desde, segmento in segmentos:
+            palabras += [Palabra(desde + p.start, desde + p.end, p.word) for p in segmento.words or []]
             avisar("segmento", {
-                "texto": segmento.text.strip(), "inicio": segmento.start,
-                "avance": min(1.0, segmento.end / duracion),
+                "texto": segmento.text.strip(), "inicio": desde + segmento.start,
+                "avance": min(1.0, (desde + segmento.end) / duracion),
                 "pasaron": time.monotonic() - comienzo,
             })
         if not palabras:
@@ -129,7 +175,7 @@ class Motor:
         Los modelos que faltan, o que tardarían demasiado en medirse, se calculan con RELATIVO.
         """
         audio = _leer_audio(recurso("prueba.ogg"))
-        duracion = len(audio) / 16000
+        duracion = len(audio) / FRECUENCIA
         minutos: dict[str, float] = {}
         medidos: list[str] = []
 
@@ -137,7 +183,7 @@ class Motor:
             avisar("etapa", {"texto": f"Midiendo el modelo {nombre}…"})
             modelo = self.cargar(pedido["modelos"][nombre])
             comienzo = time.monotonic()
-            for _ in _transcribir(modelo, audio, "es", "transcribe")[1]:
+            for _ in _transcribir(modelo, audio, "es", "transcribe"):
                 pass
             minutos[nombre] = (time.monotonic() - comienzo) / duracion * 60
             medidos.append(nombre)
@@ -156,6 +202,11 @@ class Motor:
             else:
                 minutos[nombre] = calculo
         avisar("medicion", {"minutos": minutos, "medidos": medidos})
+
+
+def memoria_del_audio(duracion: float) -> float:
+    """Bytes que pide un audio además del modelo (medido, con algo de margen)."""
+    return min(duracion, BLOQUE + 60) * 900_000 + duracion * 70_000
 
 
 def memoria_maxima() -> int:
