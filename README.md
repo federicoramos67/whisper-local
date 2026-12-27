@@ -52,9 +52,9 @@ procesador simulado sin AVX2; **no se probó en una ThinkPad L420 real**.
 
 | Modo | Modelo | Una hora de audio en un i5-9400 |
 |---|---|---|
-| Liviano | `base` | TIEMPO_BASE |
-| Equilibrado | `small` | TIEMPO_SMALL |
-| Calidad | `large-v3-turbo` | TIEMPO_TURBO |
+| Liviano | `base` | midiéndose |
+| Equilibrado | `small` | midiéndose |
+| Calidad | `large-v3-turbo` | midiéndose |
 
 Para traducir en modo Calidad se usa `medium`, porque `large-v3-turbo` no traduce.
 
