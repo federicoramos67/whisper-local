@@ -67,7 +67,8 @@ class DialogoAvance(QDialog):
         self._barra = QProgressBar(textVisible=False, maximum=1000)
         self._cancelar = boton("Cancelar", self.reject)
         caja = QVBoxLayout(self)
-        caja.setSpacing(12)
+        caja.setContentsMargins(24, 22, 24, 20)
+        caja.setSpacing(14)
         caja.addWidget(etiqueta(titulo))
         caja.addWidget(self._barra)
         caja.addWidget(self._estado)
@@ -132,7 +133,8 @@ class DialogoPrueba(QDialog):
         self._barra = QProgressBar(textVisible=False, maximum=0)
         self._boton = boton("Cancelar", self.reject)
         caja = QVBoxLayout(self)
-        caja.setSpacing(12)
+        caja.setContentsMargins(24, 22, 24, 20)
+        caja.setSpacing(14)
         for parte in (self._texto, self._barra, self._detalle):
             caja.addWidget(parte)
         caja.addWidget(self._boton, alignment=Qt.AlignmentFlag.AlignRight)
@@ -230,7 +232,7 @@ class DialogoBienvenida(QDialog):
     def __init__(self, padre: QWidget, config: Config) -> None:
         super().__init__(padre)
         self.setWindowTitle(f"Primeros pasos con {NOMBRE}")
-        self.setMinimumWidth(520)
+        self.setMinimumWidth(640)
         self._config = config
         self.probar = False
         config.carpeta_modelos = str(carpeta_modelos_sugerida())
@@ -245,7 +247,8 @@ class DialogoBienvenida(QDialog):
         botones.addWidget(boton("Ahora no", self.accept))
         botones.addWidget(boton("Probar esta compu", self._probar, principal=True))
         caja = QVBoxLayout(self)
-        caja.setSpacing(12)
+        caja.setContentsMargins(24, 22, 24, 20)
+        caja.setSpacing(14)
         caja.addWidget(titulo)
         caja.addWidget(etiqueta(
             "Nada de lo que transcribas sale de esta computadora. El programa usa archivos llamados "
@@ -289,7 +292,8 @@ class DialogoOpciones(QDialog):
         self.setMinimumWidth(560)
         self._config = config
         caja = QVBoxLayout(self)
-        caja.setSpacing(10)
+        caja.setContentsMargins(24, 22, 24, 20)
+        caja.setSpacing(12)
 
         caja.addWidget(self._subtitulo("Dónde se guardan los textos"))
         self._al_lado = QRadioButton("Al lado del archivo original")

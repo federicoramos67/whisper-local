@@ -153,7 +153,8 @@ class Ventana(QMainWindow):
         self.ajustes = QWidget()
         rejilla = QGridLayout(self.ajustes)
         rejilla.setContentsMargins(0, 0, 0, 0)
-        rejilla.setHorizontalSpacing(14)
+        rejilla.setHorizontalSpacing(16)
+        rejilla.setVerticalSpacing(6)
         for columna, (rotulo, control, valor) in enumerate((
             ("&Idioma del audio", self.c_idioma, self.config.idioma),
             ("&Tarea", self.c_tarea, self.config.tarea),
@@ -215,8 +216,8 @@ class Ventana(QMainWindow):
         division.setSizes([300, 170])
         centro = QWidget()
         todo = QVBoxLayout(centro)
-        todo.setContentsMargins(18, 16, 18, 16)
-        todo.setSpacing(12)
+        todo.setContentsMargins(28, 24, 28, 22)
+        todo.setSpacing(16)
         todo.addWidget(self.novedad)
         todo.addWidget(self.ajustes)
         todo.addWidget(division, 1)
