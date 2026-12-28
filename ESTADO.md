@@ -1,6 +1,6 @@
 # Estado
 
-**Próximo paso:** ninguno pendiente. Versión publicada e instalada: 1.1.0 (botón Grabar).
+**Próximo paso:** ninguno pendiente. Versión publicada: 1.2.0 (estética en blanco y negro).
 
 - [x] 1. PC revisada (i5-9400, 16 GB, D: con 440 GB libres). Inno Setup 7.1.1 instalado.
 - [x] 2. Motor por comando, con modelos reales.
