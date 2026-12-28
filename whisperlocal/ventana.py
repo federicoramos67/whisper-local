@@ -8,7 +8,7 @@ from datetime import date
 from pathlib import Path
 
 import psutil
-from PySide6.QtCore import QLockFile, Qt, QTimer
+from PySide6.QtCore import QLockFile, QStandardPaths, Qt, QTimer
 from PySide6.QtGui import QIcon, QTextCursor
 from PySide6.QtWidgets import (
     QApplication, QCheckBox, QComboBox, QFileDialog, QFrame, QGridLayout, QHBoxLayout, QHeaderView,
@@ -23,6 +23,7 @@ from .dialogos import (
     conseguir_modelo, duracion_en_palabras, etiqueta, preguntar,
 )
 from .errores import ErrorClaro
+from .grabadora import Grabadora
 from .motor import EXTENSIONES, memoria_del_audio, revisar_archivo
 from .sistema import WINDOWS, abrir, carpeta_config, iniciar_registro, recurso, registro
 from .trabajador import Tarea, Trabajador
@@ -73,6 +74,7 @@ class Ventana(QMainWindow):
         self._ultimo: dict | None = None
         self._tareas: set[Tarea] = set()
         self._novedad: actualizador.Novedad | None = None
+        self.grabadora: Grabadora | None = None
         self.trabajador = Trabajador(self)
         self.setWindowTitle(NOMBRE)
         self.setAcceptDrops(True)
@@ -82,6 +84,8 @@ class Ventana(QMainWindow):
         self._refrescar()
         self._segundero = QTimer(self, interval=1000)
         self._segundero.timeout.connect(self._mostrar_falta)
+        self._reloj_grabacion = QTimer(self, interval=500)
+        self._reloj_grabacion.timeout.connect(self._mostrar_grabacion)
 
     # --- Armado -------------------------------------------------------------------------------
 
@@ -115,10 +119,13 @@ class Ventana(QMainWindow):
         self.pila.setMinimumHeight(150)
 
         self.b_quitar = boton("Quitar", self._quitar)
+        self.b_grabar = boton("Grabar", self.grabar)
+        self.b_grabar.setToolTip("Graba el micrófono y, al detener, lo pasa a texto.")
         self.b_carpeta = boton("Abrir carpeta del texto", self._abrir_carpeta)
         fila = QHBoxLayout()
         fila.addWidget(boton("Agregar archivos…", self._elegir_archivos))
         fila.addWidget(boton("Agregar carpeta…", self._elegir_carpeta))
+        fila.addWidget(self.b_grabar)
         fila.addWidget(self.b_quitar)
         fila.addStretch()
         fila.addWidget(self.b_carpeta)
@@ -318,6 +325,49 @@ class Ventana(QMainWindow):
     def _resaltar(self, encima: bool) -> None:
         self.zona.setProperty("encima", encima)
         self.zona.style().polish(self.zona)
+
+    # --- Micrófono ----------------------------------------------------------------------------
+
+    def grabar(self) -> None:
+        if self.grabadora:
+            return self._detener_grabacion()
+        documentos = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.DocumentsLocation)
+        try:
+            self.grabadora = Grabadora(Path(documentos) / NOMBRE)
+        except ErrorClaro as error:
+            registro.exception("No se pudo grabar")
+            avisar(self, str(error))
+            return
+        self._reloj_grabacion.start()
+        self._mostrar_grabacion()
+
+    def _mostrar_grabacion(self) -> None:
+        g = self.grabadora
+        self.b_grabar.setText(f"Detener · {reloj(g.segundos)}")
+        if not self.trabajando:
+            sordo = g.mide_volumen and g.segundos > 3 and g.pico < 100
+            self.estado.setText(
+                "No llega sonido del micrófono. Fijate que no esté silenciado." if sordo else
+                "Grabando. Al detener, se guarda en Documentos y se pasa a texto."
+            )
+
+    def _detener_grabacion(self, transcribir: bool = True) -> None:
+        g, self.grabadora = self.grabadora, None
+        self._reloj_grabacion.stop()
+        self.b_grabar.setText("Grabar")
+        try:
+            ruta = g.detener()
+        except ErrorClaro as error:
+            registro.exception("Falló la grabación")
+            avisar(self, str(error))
+            return
+        self.agregar([ruta])
+        if not transcribir or self.trabajando:
+            return  # si ya hay una cola en marcha, le toca el turno sola
+        if self.config.formatos:
+            self.empezar()
+        else:
+            self.estado.setText("Grabación guardada. Elegí un formato y tocá «Empezar».")
 
     # --- Ajustes ------------------------------------------------------------------------------
 
@@ -577,7 +627,9 @@ class Ventana(QMainWindow):
     def _puede_actualizar(self, padre: QWidget) -> bool:
         if self.trabajando:
             avisar(padre, "Hay una transcripción en curso. Actualizá cuando termine la cola.")
-        return not self.trabajando
+        elif self.grabadora:
+            avisar(padre, "Estás grabando. Detené la grabación antes de actualizar.")
+        return not self.trabajando and not self.grabadora
 
     def _actualizar(self) -> None:
         novedad = self._novedad
@@ -622,6 +674,12 @@ class Ventana(QMainWindow):
             QApplication.exit(0)
 
     def closeEvent(self, evento) -> None:
+        if self.grabadora:
+            if not preguntar(self, "Estás grabando. Si cerrás, la grabación queda guardada en Documentos, sin pasar a texto.",
+                             "Guardar y cerrar", "Seguir grabando"):
+                evento.ignore()
+                return
+            self._detener_grabacion(transcribir=False)
         if self.trabajando and not preguntar(
             self, "Hay una transcripción en curso. Si cerrás ahora, ese archivo se pierde.", "Cerrar igual", "Seguir"
         ):

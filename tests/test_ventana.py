@@ -155,3 +155,23 @@ def test_soltar_archivos_y_carpetas(ventana, tmp_path):
     ventana.dropEvent(QDropEvent(
         QPointF(5, 5), Qt.DropAction.CopyAction, datos, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier))
     assert [a.ruta.name for a in ventana._archivos()] == ["suelto.MP3", "adentro.mkv"]
+
+
+def test_grabar_guarda_y_transcribe(app, ventana, tmp_path, monkeypatch):
+    class Falsa:
+        mide_volumen, pico, segundos = True, 0, 5
+
+        def __init__(self, carpeta):
+            self.ruta = tmp_path / "Grabación 1.wav"
+
+        def detener(self):
+            shutil.copy(recurso("prueba.ogg"), self.ruta)
+            return self.ruta
+
+    monkeypatch.setattr(v, "Grabadora", Falsa)
+    ventana.b_grabar.click()
+    assert ventana.b_grabar.text() == "Detener · 0:05" and "No llega sonido" in ventana.estado.text()
+    ventana.b_grabar.click()
+    assert ventana.b_grabar.text() == "Grabar" and ventana.trabajando
+    esperar(app, lambda: not ventana.trabajando)
+    assert ventana._archivos()[0].estado == v.LISTO and (tmp_path / "Grabación 1.srt").exists()

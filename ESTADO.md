@@ -1,6 +1,6 @@
 # Estado
 
-**Próximo paso:** ninguno pendiente. Versión publicada e instalada: 1.0.1.
+**Próximo paso:** ninguno pendiente. Versión publicada e instalada: 1.1.0 (botón Grabar).
 
 - [x] 1. PC revisada (i5-9400, 16 GB, D: con 440 GB libres). Inno Setup 7.1.1 instalado.
 - [x] 2. Motor por comando, con modelos reales.
@@ -13,6 +13,7 @@
 
 - Windows Sandbox (no está activado; activarlo pide reiniciar) y una PC sin permisos de administrador.
 - La ThinkPad de verdad. En GitHub, el paquete de Linux transcribió con un procesador simulado sin AVX2.
+- Grabar en Linux con un micrófono real: solo con un grabador simulado.
 - La actualización con el botón en Linux: solo se probó `instalar.sh`.
 - "Actualizar desde un archivo" con clics: solo con pruebas automáticas de la verificación.
 

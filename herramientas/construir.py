@@ -38,7 +38,7 @@ def revisar_paquete() -> None:
     hay = {p.name.lower() for p in PROGRAMA.rglob("*")}
     necesarios = {"silero_vad_v6.onnx", "modelos.json", "prueba.ogg"}
     if sys.platform == "win32":
-        necesarios |= {"msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll", "ctranslate2.dll"}
+        necesarios |= {"msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll", "ctranslate2.dll", "libportaudio64bit.dll"}
     if faltan := necesarios - hay:
         sys.exit(f"Al paquete le falta: {', '.join(sorted(faltan))}")
 

@@ -24,6 +24,7 @@ Para construir el instalador en esta PC: `uv run python herramientas/construir.p
 
 - `motor.py`: transcripción, en un proceso aparte. Cancelar = matar el proceso. `trabajador.py`: el puente con la ventana.
 - `subtitulos.py`: cortes con tiempos por palabra; `validar_srt` es el control que usan las pruebas.
+- `grabadora.py`: micrófono. Windows con `sounddevice`; Linux con el grabador del sistema (`pw-record` y parecidos).
 - `modelos.py` y `recursos/modelos.json`: catálogo con tamaño y SHA256 reales, descarga que se retoma, copia de pendrive.
 - `actualizador.py`, `ventana.py`, `dialogos.py`, `estilo.py`, `config.py`, `sistema.py`.
 - `comando.py`: `WhisperLocal.exe --transcribir archivo --modelo base --informe x.json`, útil para probar lo instalado.

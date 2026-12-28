@@ -6,6 +6,7 @@ Usa Whisper, el modelo de OpenAI, a través de [faster-whisper](https://github.c
 ![Ventana principal](docs/ventana-claro.png)
 
 - Arrastrás archivos o carpetas (mp3, wav, m4a, ogg, opus, flac, mp4, mkv, mov, webm, avi y otros).
+- O tocás **Grabar**: graba el micrófono y, al detener, lo pasa a texto. Queda en `Documentos\Whisper Local`.
 - Salen subtítulos `.srt` y `.vtt`, y texto `.txt`, al lado del original. Nunca pisa un archivo que ya exista.
 - Pasa a texto en el mismo idioma o traduce **al inglés**. Whisper no traduce al español.
 
